@@ -35,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
 
     steps:
       - name: Checkout
@@ -67,7 +68,7 @@ jobs:
           BUILD_PLATFORM: ${{ steps.config.outputs.platform }}
         run: |
           set -euo pipefail
-          npx eas-cli@latest build \
+          node scripts/with-private-eas.js npx eas-cli@latest build \
             --platform "$BUILD_PLATFORM" \
             --profile "$BUILD_PROFILE" \
             --non-interactive \

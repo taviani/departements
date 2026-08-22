@@ -100,20 +100,25 @@ If a new merge lands on `main` while a deploy is still running, GitHub Actions c
 
 **Release tags:** push `v1.0.1` to trigger [eas-build.yml](.github/workflows/eas-build.yml) for iOS + Android without auto-submit.
 
-#### Required secret
+#### Required secrets
 
-Add this in the repo settings under **Settings → Secrets and variables → Actions**:
+Add these in the repo settings under **Settings → Secrets and variables → Actions**. Locally, copy `.env.example` to `.env.local`.
 
-| Secret | Description |
-|--------|-------------|
-| `EXPO_TOKEN` | [Expo access token](https://expo.dev/accounts/[account]/settings/access-tokens) for the account that owns the EAS project |
+| Name | Description |
+|------|-------------|
+| `EXPO_TOKEN` | [Expo access token](https://expo.dev/accounts/[account]/settings/access-tokens) |
+| `EAS_PROJECT_ID` | EAS project UUID (project settings on expo.dev) |
+| `ASC_APP_ID` | App Store Connect Apple ID (numeric) — required for TestFlight submit |
+| `APPLE_TEAM_ID` | Apple Developer Team ID |
+
+Do not put these values in `app.json`, `eas.json`, or Xcode project files.
 
 #### iOS credentials (one-time setup)
 
 CI builds run in non-interactive mode. Before the first **production** iOS build from GitHub Actions, run one interactive build locally so EAS can store and validate App Store credentials:
 
 ```bash
-npx eas build --platform ios --profile production
+npm run build:ios
 ```
 
 Sign in with your Apple Developer account when prompted. After that, GitHub Actions can trigger iOS production builds and TestFlight uploads using the credentials stored on Expo.
@@ -124,10 +129,9 @@ The **preview** profile (internal distribution) can be selected in the manual **
 
 **One-time setup**
 
-1. **Add GitHub secret**  
+1. **Add GitHub secrets**  
    Repo → **Settings → Secrets and variables → Actions → New repository secret**  
-   - Name: `EXPO_TOKEN`  
-   - Value: [Expo access token](https://expo.dev/settings/access-tokens) for the account that owns this EAS project
+   Same names as `.env.example`: `EXPO_TOKEN`, `EAS_PROJECT_ID`, `ASC_APP_ID`, `APPLE_TEAM_ID`.
 
 2. **Bootstrap iOS App Store credentials (local, once)**  
    CI is non-interactive — EAS must already hold valid App Store signing credentials:
@@ -135,7 +139,7 @@ The **preview** profile (internal distribution) can be selected in the manual **
    ```bash
    cd departements
    npx eas login
-   npx eas build --platform ios --profile production
+   npm run build:ios
    ```
 
    When prompted:
@@ -170,7 +174,7 @@ This triggers a production build for **both** platforms.
 Submit to TestFlight (local, not CI):
 
 ```bash
-npx eas submit --platform ios --profile production --latest
+npm run submit:ios
 ```
 
 Then install via the TestFlight app on your iPhone.
@@ -182,7 +186,7 @@ Merges to `main` upload to TestFlight automatically via [eas-deploy-ios.yml](.gi
 Secrets must never be committed. See [SECURITY.md](SECURITY.md).
 
 - **Gitignored:** `.env`, `.env.local`, `*.p8`, `*.jks`, keystores, service account JSON
-- **GitHub Actions:** only `EXPO_TOKEN` is required for builds (via `${{ secrets.EXPO_TOKEN }}`)
+- **GitHub Actions:** `EXPO_TOKEN`, `EAS_PROJECT_ID`, `ASC_APP_ID`, `APPLE_TEAM_ID` (via `${{ secrets.* }}`)
 - **Signing:** iOS/Android credentials live on EAS, not in the repository
 
 Before committing:

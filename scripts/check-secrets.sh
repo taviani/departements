@@ -23,6 +23,10 @@ PATTERNS=(
   'BEGIN OPENSSH PRIVATE KEY'
   'AIza[0-9A-Za-z_-]{35}'
   '"private_key"[[:space:]]*:[[:space:]]*"-----'
+  '"projectId"[[:space:]]*:[[:space:]]*"[0-9a-fA-F-]{36}"'
+  '"ascAppId"[[:space:]]*:[[:space:]]*"[0-9]{6,}"'
+  '"appleTeamId"[[:space:]]*:[[:space:]]*"[A-Z0-9]{10}"'
+  'DEVELOPMENT_TEAM = [A-Z0-9]{10}'
 )
 
 fail=0

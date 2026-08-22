@@ -11,6 +11,7 @@
     "expo",
     "expo-asset",
     "expo-av",
+    "expo-constants",
     "expo-dev-client",
     "expo-font",
     "expo-location",

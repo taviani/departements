@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+      ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
     steps:
       - name: Checkout
@@ -31,7 +34,7 @@ jobs:
 
       - name: Build iOS and submit to TestFlight
         run: |
-          npx eas-cli@latest build \
+          node scripts/with-private-eas.js npx eas-cli@latest build \
             --platform ios \
             --profile production \
             --non-interactive \
