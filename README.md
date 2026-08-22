@@ -96,9 +96,9 @@ Merges to `main` do **not** start an EAS build (saves free-plan quota). Local da
 **Run a store build**
 
 1. GitHub → **Actions** → **Mobile** → **Run workflow**
-2. **platform:** `ios` (default), `android`, or `all`
-3. **submit:** check only when you want TestFlight (iOS) or Play Internal (Android)
-4. **profile:** `production` (default) or `preview`
+2. Check **iOS** to build and submit to TestFlight
+3. Check **Android** to build and submit to Play Internal
+4. Leave both unchecked for an iOS **build only** (no submit)
 5. Open the job for the EAS dashboard link. Apple/Play processing usually takes 10–15 minutes after submit.
 
 #### Required secrets
@@ -123,7 +123,7 @@ npx eas login
 npm run build:ios
 ```
 
-Sign in with your Apple Developer account when prompted. After that, the **Mobile** workflow can build iOS and (if **submit** is checked) upload to TestFlight.
+Sign in with your Apple Developer account when prompted. After that, the **Mobile** workflow can build iOS and (if the **iOS** checkbox is checked) upload to TestFlight.
 
 #### Android / Play (new app)
 
@@ -137,7 +137,7 @@ Package name: `com.departements.app` (`app.json` + `applicationId`).
    npx eas-cli@latest credentials -p android
    ```
 
-4. Then **Actions → Mobile → Run workflow** with platform `android` (build only first; **submit** once Play Internal is ready).
+4. Then **Actions → Mobile → Run workflow** and check **Android** (Play Internal). Use `npm run build:android` locally first if you want a build without submit.
 
 ## Security
 

@@ -5,25 +5,14 @@ on:
   # Local dev: npm start (Expo Go).
   workflow_dispatch:
     inputs:
-      platform:
-        description: Platform to build
-        type: choice
-        options:
-          - ios
-          - android
-          - all
-        default: ios
-      submit:
-        description: After build, submit iOS to TestFlight / Android to Play Internal
+      ios:
+        description: "iOS — build and submit to TestFlight"
         type: boolean
         default: false
-      profile:
-        description: EAS build profile
-        type: choice
-        options:
-          - production
-          - preview
-        default: production
+      android:
+        description: "Android — build and submit to Play Internal"
+        type: boolean
+        default: false
 
 concurrency:
   group: mobile-${{ github.workflow }}-${{ github.ref }}
@@ -31,7 +20,7 @@ concurrency:
 
 jobs:
   eas-build:
-    name: EAS ${{ inputs.platform }} (${{ inputs.profile }})
+    name: EAS mobile
     runs-on: ubuntu-latest
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -54,21 +43,34 @@ jobs:
 
       - name: EAS build
         env:
-          WANT_SUBMIT: ${{ inputs.submit }}
-          BUILD_PLATFORM: ${{ inputs.platform }}
-          BUILD_PROFILE: ${{ inputs.profile }}
+          WANT_IOS: ${{ inputs.ios }}
+          WANT_ANDROID: ${{ inputs.android }}
         run: |
           set -euo pipefail
-          args=(build --platform "$BUILD_PLATFORM" --profile "$BUILD_PROFILE" --non-interactive --no-wait)
-          if [ "$WANT_SUBMIT" = "true" ]; then
-            if [ "$BUILD_PLATFORM" != "android" ] && [ -z "${ASC_APP_ID:-}" ]; then
+          if [ "$WANT_IOS" = "true" ] && [ "$WANT_ANDROID" = "true" ]; then
+            PLATFORM=all
+            SUBMIT=true
+          elif [ "$WANT_IOS" = "true" ]; then
+            PLATFORM=ios
+            SUBMIT=true
+          elif [ "$WANT_ANDROID" = "true" ]; then
+            PLATFORM=android
+            SUBMIT=true
+          else
+            PLATFORM=ios
+            SUBMIT=false
+          fi
+
+          args=(build --platform "$PLATFORM" --profile production --non-interactive --no-wait)
+          if [ "$SUBMIT" = "true" ]; then
+            if [ "$PLATFORM" != "android" ] && [ -z "${ASC_APP_ID:-}" ]; then
               echo "::error::iOS submit requires secret ASC_APP_ID"
               exit 1
             fi
-            echo "Building with store auto-submit."
+            echo "Building $PLATFORM with store auto-submit."
             args+=(--auto-submit)
           else
-            echo "Building only (no submit)."
+            echo "Building iOS only (no checkbox — no submit)."
           fi
           node scripts/with-private-eas.js npx eas-cli@latest "${args[@]}"
 
@@ -77,8 +79,7 @@ jobs:
           {
             echo "## Mobile EAS"
             echo
-            echo "- Platform: \`${{ inputs.platform }}\`"
-            echo "- Profile: \`${{ inputs.profile }}\`"
-            echo "- Submit: \`${{ inputs.submit }}\`"
+            echo "- iOS: \`${{ inputs.ios }}\`"
+            echo "- Android: \`${{ inputs.android }}\`"
             echo "- Commit: [\`${{ github.sha }}\`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }})"
           } >> "$GITHUB_STEP_SUMMARY"
