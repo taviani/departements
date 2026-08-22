@@ -61,12 +61,12 @@ const simplifyRing = (ring) => {
   return simplified.map(([lon, lat]) => [roundCoord(lon), roundCoord(lat)]);
 };
 
-const geometryToRings = (geometry) => {
+const geometryToPolygons = (geometry) => {
   if (geometry.type === 'Polygon') {
-    return geometry.coordinates.map(simplifyRing);
+    return [geometry.coordinates.map(simplifyRing)];
   }
   if (geometry.type === 'MultiPolygon') {
-    return geometry.coordinates.flatMap((polygon) => polygon.map(simplifyRing));
+    return geometry.coordinates.map((polygon) => polygon.map(simplifyRing));
   }
   return [];
 };
@@ -80,13 +80,13 @@ const geojson = JSON.parse(fs.readFileSync(INPUT, 'utf8'));
 const departments = [];
 
 for (const feature of geojson.features) {
-  const rings = geometryToRings(feature.geometry);
-  if (!rings.length) {
+  const polygons = geometryToPolygons(feature.geometry);
+  if (!polygons.length) {
     continue;
   }
   departments.push({
     c: feature.properties.code,
-    r: rings,
+    p: polygons,
   });
 }
 
