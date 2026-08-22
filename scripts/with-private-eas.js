@@ -20,16 +20,19 @@ if (args.length === 0) {
 }
 
 const needsSubmit = args.includes('submit') || args.includes('--auto-submit');
+const platformFlag = args.indexOf('--platform');
+const platform = platformFlag >= 0 ? args[platformFlag + 1] : '';
+const needsIosSubmit = needsSubmit && platform !== 'android';
 const original = fs.readFileSync(easPath);
 
 function restore() {
   fs.writeFileSync(easPath, original);
 }
 
-if (needsSubmit) {
+if (needsIosSubmit) {
   const ascAppId = process.env.ASC_APP_ID;
   if (!ascAppId) {
-    console.error('ASC_APP_ID is required for submit (set in .env.local or GitHub Actions secrets).');
+    console.error('ASC_APP_ID is required for iOS submit (set in .env.local or GitHub Actions secrets).');
     process.exit(1);
   }
   const eas = JSON.parse(original.toString('utf8'));

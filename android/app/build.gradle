@@ -89,7 +89,7 @@ android {
 
     namespace 'com.frenchdepartements.app'
     defaultConfig {
-        applicationId 'com.frenchdepartements.app'
+        applicationId 'com.departements.app'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
