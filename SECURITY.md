@@ -3,6 +3,10 @@
 ## Never commit
 
 - Expo access tokens (`EXPO_TOKEN`)
+- EAS project IDs (`EAS_PROJECT_ID`)
+- App Store Connect app IDs (`ASC_APP_ID`)
+- Apple Developer Team IDs (`APPLE_TEAM_ID`, `DEVELOPMENT_TEAM`)
+- EAS/Expo account names or `owner` fields
 - Apple ID passwords or App Store Connect API keys (`.p8`)
 - Android keystores (`.jks`), certificates (`.p12`), provisioning profiles
 - Google Play service account JSON
@@ -10,18 +14,24 @@
 
 ## Where secrets belong
 
-| Secret | Storage |
-|--------|---------|
-| `EXPO_TOKEN` | GitHub Actions → Settings → Secrets and variables → Actions |
+| Name | Storage |
+|------|---------|
+| `EXPO_TOKEN` | `.env.local` (local) · GitHub Actions secret (CI) |
+| `EAS_PROJECT_ID` | `.env.local` (local) · GitHub Actions secret (CI) |
+| `ASC_APP_ID` | `.env.local` (local) · GitHub Actions secret (CI) |
+| `APPLE_TEAM_ID` | `.env.local` (local) · GitHub Actions secret (CI) |
 | Apple signing | EAS servers (created during first interactive iOS build) |
 | Android keystore | EAS servers |
-| Local dev overrides | `.env.local` (gitignored) |
+
+Copy `.env.example` to `.env.local` and fill in values. CI must define the same names as repository secrets.
+
+`scripts/with-private-eas.js` injects submit IDs into `eas.json` only while an EAS command runs, then restores the committed file.
 
 ## Safe to commit
 
-- `app.json` / `eas.json` (bundle IDs, EAS project ID)
 - `.env.example` (variable names only, no values)
 - GitHub workflow files referencing `${{ secrets.* }}`
+- Bundle IDs (`com.departements.app`)
 
 ## Before committing
 
