@@ -1,0 +1,84 @@
+name: Mobile
+
+on:
+  # Manual only — avoid burning EAS quota on every main merge.
+  # Local dev: npm start (Expo Go).
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        type: choice
+        options:
+          - ios
+          - android
+          - all
+        default: ios
+      submit:
+        description: After build, submit iOS to TestFlight / Android to Play Internal
+        type: boolean
+        default: false
+      profile:
+        description: EAS build profile
+        type: choice
+        options:
+          - production
+          - preview
+        default: production
+
+concurrency:
+  group: mobile-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  eas-build:
+    name: EAS ${{ inputs.platform }} (${{ inputs.profile }})
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+      ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: EAS build
+        env:
+          WANT_SUBMIT: ${{ inputs.submit }}
+          BUILD_PLATFORM: ${{ inputs.platform }}
+          BUILD_PROFILE: ${{ inputs.profile }}
+        run: |
+          set -euo pipefail
+          args=(build --platform "$BUILD_PLATFORM" --profile "$BUILD_PROFILE" --non-interactive --no-wait)
+          if [ "$WANT_SUBMIT" = "true" ]; then
+            if [ "$BUILD_PLATFORM" != "android" ] && [ -z "${ASC_APP_ID:-}" ]; then
+              echo "::error::iOS submit requires secret ASC_APP_ID"
+              exit 1
+            fi
+            echo "Building with store auto-submit."
+            args+=(--auto-submit)
+          else
+            echo "Building only (no submit)."
+          fi
+          node scripts/with-private-eas.js npx eas-cli@latest "${args[@]}"
+
+      - name: Deployment summary
+        run: |
+          {
+            echo "## Mobile EAS"
+            echo
+            echo "- Platform: \`${{ inputs.platform }}\`"
+            echo "- Profile: \`${{ inputs.profile }}\`"
+            echo "- Submit: \`${{ inputs.submit }}\`"
+            echo "- Commit: [\`${{ github.sha }}\`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }})"
+          } >> "$GITHUB_STEP_SUMMARY"

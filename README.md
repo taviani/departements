@@ -89,16 +89,17 @@ npm run build:all
 | Workflow | Trigger | Action |
 |----------|---------|--------|
 | [ci.yml](.github/workflows/ci.yml) | Push / PR on `main` | Tests + Expo Go policy + secret scan |
-| [eas-deploy-ios.yml](.github/workflows/eas-deploy-ios.yml) | **Push on `main`** (merge included) | iOS production build + **TestFlight** (`--auto-submit`) |
-| [eas-build.yml](.github/workflows/eas-build.yml) | Manual, or tag `v*` | iOS/Android build only (no submit) |
+| [mobile.yml](.github/workflows/mobile.yml) | **Manual only** (`Actions → Mobile → Run workflow`) | EAS iOS/Android build, optional TestFlight / Play Internal submit |
 
-**After a PR is merged to `main`**, the **Deploy iOS to TestFlight** workflow runs automatically: EAS builds the `production` profile and uploads to TestFlight. Processing on Apple’s side usually takes 10–15 minutes.
+Merges to `main` do **not** start an EAS build (saves free-plan quota). Local daily work stays `npm start` → Expo Go.
 
-If a new merge lands on `main` while a deploy is still running, GitHub Actions cancels the previous workflow job (`concurrency` on `main`). In-flight EAS builds on Expo’s servers are not cancelled automatically.
+**Run a store build**
 
-**Manual builds (no TestFlight):** GitHub → Actions → **EAS Build** → **Run workflow**
-
-**Release tags:** push `v1.0.1` to trigger [eas-build.yml](.github/workflows/eas-build.yml) for iOS + Android without auto-submit.
+1. GitHub → **Actions** → **Mobile** → **Run workflow**
+2. **platform:** `ios` (default), `android`, or `all`
+3. **submit:** check only when you want TestFlight (iOS) or Play Internal (Android)
+4. **profile:** `production` (default) or `preview`
+5. Open the job for the EAS dashboard link. Apple/Play processing usually takes 10–15 minutes after submit.
 
 #### Required secrets
 
@@ -111,75 +112,32 @@ Add these in the repo settings under **Settings → Secrets and variables → Ac
 | `ASC_APP_ID` | App Store Connect Apple ID (numeric) — required for TestFlight submit |
 | `APPLE_TEAM_ID` | Apple Developer Team ID |
 
-Do not put these values in `app.json`, `eas.json`, or Xcode project files.
+Do not put these values in `app.json`, `eas.json`, or Xcode project files. Play / signing credentials live on EAS, not in git.
 
 #### iOS credentials (one-time setup)
 
-CI builds run in non-interactive mode. Before the first **production** iOS build from GitHub Actions, run one interactive build locally so EAS can store and validate App Store credentials:
+CI is non-interactive. Before the first **production** iOS build from GitHub Actions, run one interactive build locally so EAS can store App Store credentials:
 
 ```bash
+npx eas login
 npm run build:ios
 ```
 
-Sign in with your Apple Developer account when prompted. After that, GitHub Actions can trigger iOS production builds and TestFlight uploads using the credentials stored on Expo.
+Sign in with your Apple Developer account when prompted. After that, the **Mobile** workflow can build iOS and (if **submit** is checked) upload to TestFlight.
 
-The **preview** profile (internal distribution) can be selected in the manual **EAS Build** workflow if you need ad hoc builds before production credentials are ready.
+#### Android / Play (new app)
 
-### iOS production build from CI (step by step)
+Package name: `com.departements.app` (`app.json` + `applicationId`).
 
-**One-time setup**
-
-1. **Add GitHub secrets**  
-   Repo → **Settings → Secrets and variables → Actions → New repository secret**  
-   Same names as `.env.example`: `EXPO_TOKEN`, `EAS_PROJECT_ID`, `ASC_APP_ID`, `APPLE_TEAM_ID`.
-
-2. **Bootstrap iOS App Store credentials (local, once)**  
-   CI is non-interactive — EAS must already hold valid App Store signing credentials:
+1. Play Console → **Create app** with that package.
+2. Create a Google Cloud service account JSON, invite it in Play Console (Release → Setup → API access).
+3. Link the key to EAS (not git):
 
    ```bash
-   cd departements
-   npx eas login
-   npm run build:ios
+   npx eas-cli@latest credentials -p android
    ```
 
-   When prompted:
-   - Log in to your **Apple Developer** account
-   - Choose your team
-   - Let EAS **generate** the distribution certificate and App Store provisioning profile (do not create them manually unless EAS fails)
-
-   Wait for the build to finish successfully. Credentials are stored on Expo’s servers, not in the repo.
-
-3. **Push the workflow** (if not already on `main`)  
-   The workflow file is [`.github/workflows/eas-build.yml`](.github/workflows/eas-build.yml).
-
-**Run a production iOS build from CI**
-
-1. GitHub → **Actions** → **EAS Build** → **Run workflow**
-2. Set **profile** to `production`
-3. Set **platform** to `ios` (or `all` for iOS + Android)
-4. Click **Run workflow**
-5. Open the job → **Summary** for links to the EAS build dashboard
-
-**Alternative: release tag**
-
-```bash
-git tag v1.0.1
-git push origin v1.0.1
-```
-
-This triggers a production build for **both** platforms.
-
-**After the build**
-
-Submit to TestFlight (local, not CI):
-
-```bash
-npm run submit:ios
-```
-
-Then install via the TestFlight app on your iPhone.
-
-Merges to `main` upload to TestFlight automatically via [eas-deploy-ios.yml](.github/workflows/eas-deploy-ios.yml); no local submit needed for that path.
+4. Then **Actions → Mobile → Run workflow** with platform `android` (build only first; **submit** once Play Internal is ready).
 
 ## Security
 
