@@ -28,7 +28,8 @@ const closeOpenSession = (sessions, exitedAt, closedReason) => {
  */
 export const recordDepartementChange = async (
   changedDepartementCode,
-  previousDepartementCode
+  previousDepartementCode,
+  timestamp = Date.now()
 ) => {
   if (!changedDepartementCode) {
     return false;
@@ -39,7 +40,7 @@ export const recordDepartementChange = async (
     return false;
   }
 
-  const now = new Date().toISOString();
+  const now = new Date(timestamp).toISOString();
   let sessions = await loadVisitSessions();
   sessions = closeOpenSession(
     sessions,
@@ -110,12 +111,18 @@ export const handleVisitHistoryForLocationSample = async ({
   currentDepartementCode,
   changedDepartementCode,
   previousDepartementCode,
+  timestamp,
 }) => {
   if (changedDepartementCode) {
     return recordDepartementChange(
       changedDepartementCode,
-      previousDepartementCode
+      previousDepartementCode,
+      timestamp
     );
+  }
+
+  if (previousDepartementCode && !currentDepartementCode) {
+    return closeOpenSessionForReason(CLOSED_REASONS.GEOFENCE, timestamp);
   }
 
   if (currentDepartementCode) {
@@ -125,7 +132,7 @@ export const handleVisitHistoryForLocationSample = async ({
   return false;
 };
 
-export const closeOpenSessionForReason = async (closedReason) => {
+export const closeOpenSessionForReason = async (closedReason, timestamp = Date.now()) => {
   const sessions = await loadVisitSessions();
   const openIndex = sessions.findIndex((session) => !session.exitedAt);
   if (openIndex < 0) {
@@ -134,7 +141,7 @@ export const closeOpenSessionForReason = async (closedReason) => {
 
   const next = closeOpenSession(
     sessions,
-    new Date().toISOString(),
+    new Date(timestamp).toISOString(),
     closedReason
   );
   await saveVisitSessions(next);

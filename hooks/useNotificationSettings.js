@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
@@ -41,6 +41,7 @@ const needsBackgroundLocationHint = (foregroundStatus, backgroundStatus) =>
 
 export function useNotificationSettings(visible) {
   const [settings, setSettings] = useState(defaultNotificationSettings);
+  const settingsRef = useRef(defaultNotificationSettings);
   const [permissionStatus, setPermissionStatus] = useState('undetermined');
   const [foregroundLocationStatus, setForegroundLocationStatus] =
     useState('undetermined');
@@ -84,6 +85,7 @@ export function useNotificationSettings(visible) {
         refreshPermission(),
       ]);
       if (active) {
+        settingsRef.current = stored;
         setSettings(stored);
         setPermissionStatus(permissions.notification);
         setForegroundLocationStatus(permissions.foreground);
@@ -114,13 +116,9 @@ export function useNotificationSettings(visible) {
   }, [visible, refreshPermission]);
 
   const updateSettings = useCallback(async (patch) => {
-    let nextSettings = defaultNotificationSettings;
-
-    setSettings((current) => {
-      nextSettings = { ...current, ...patch };
-      return nextSettings;
-    });
-
+    const nextSettings = { ...settingsRef.current, ...patch };
+    settingsRef.current = nextSettings;
+    setSettings(nextSettings);
     await saveNotificationSettings(nextSettings);
   }, []);
 
@@ -183,6 +181,7 @@ export function useNotificationSettings(visible) {
       foregroundLocationStatus,
       backgroundLocationStatus
     ),
+    setBackgroundTracking: backgroundTracking => updateSettings({ backgroundTracking }),
     setEnabled,
     setDailyDepartement,
     setAppUpdates,

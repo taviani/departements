@@ -31,6 +31,7 @@ jest.mock('expo-notifications', () => ({
 
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
+  watchPositionAsync: jest.fn(async () => ({ remove: jest.fn() })),
   getForegroundPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'granted' })),
   getBackgroundPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'granted' })),
   requestForegroundPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'granted' })),

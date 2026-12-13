@@ -9,12 +9,13 @@ import {
   shouldShowVisitHistoryLocationBanner,
   shouldShowVisitHistoryPartialInfo,
 } from '../utils/locationPermissionLevel';
-import { processLocationSample } from '../utils/departementGeofence';
+import { enqueueLocations } from '../tasks/departementLocationTask';
 import {
+  closeOpenSessionForReason,
+  CLOSED_REASONS,
   defaultVisitConsent,
   defaultVisitSettings,
   deleteAllVisitSessions,
-  handleVisitHistoryForLocationSample,
   loadVisitConsent,
   loadVisitSessions,
   loadVisitSettings,
@@ -125,27 +126,16 @@ export function useVisitHistory({ visible = false } = {}) {
       await saveVisitConsent(nextConsent);
       setConsent(nextConsent);
 
-      if (enabled) {
+      if (!enabled) {
+        await closeOpenSessionForReason(CLOSED_REASONS.TRACKING_DISABLED);
+      } else {
         const { foreground, background } = await refreshLocationPermission();
         const level = getLocationPermissionLevel(foreground, background);
         if (canRecordVisitHistory(level)) {
-          const position = await Location.getLastKnownPositionAsync();
-          if (position?.coords) {
-            const { currentDepartementCode } = await processLocationSample(
-              position.coords.latitude,
-              position.coords.longitude,
-              position.coords.accuracy
-            );
-            if (currentDepartementCode) {
-              await handleVisitHistoryForLocationSample({
-                currentDepartementCode,
-                changedDepartementCode: null,
-                previousDepartementCode: null,
-              });
-              const storedSessions = await loadVisitSessions();
-              setSessions(storedSessions);
-            }
-          }
+          const position = await Location.getLastKnownPositionAsync({
+            maxAge: 30000, requiredAccuracy: 500,
+          });
+          if (position) await enqueueLocations([position]);
         }
       }
 

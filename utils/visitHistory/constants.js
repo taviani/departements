@@ -11,5 +11,6 @@ export const CLOSED_REASONS = {
   GEOFENCE: 'geofence',
   APP_BACKGROUND: 'app_background',
   PERMISSION_REVOKED: 'permission_revoked',
+  TRACKING_DISABLED: 'tracking_disabled',
   STALE: 'stale',
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import App from '../App';
 import { departements } from '../data/departements';
 import { getPrefectureName } from '../data/prefectures.js';
@@ -290,7 +290,7 @@ describe('App QA', () => {
     expect(mockCelebrateMatch).not.toHaveBeenCalled();
   });
 
-  it('celebrates a match when random picks the current department', () => {
+  it('celebrates a match when random picks the current department', async () => {
     const targetIndex = 5;
     mockLocationState.currentDepartementCode = departements[targetIndex].number;
 
@@ -302,10 +302,10 @@ describe('App QA', () => {
       swipeLeftHandler();
     });
 
-    expect(mockCelebrateMatch).toHaveBeenCalledWith(departements[targetIndex].number);
+    await waitFor(() => expect(mockCelebrateMatch).toHaveBeenCalledWith(departements[targetIndex].number));
   });
 
-  it('celebrates a match when search selects the current department', () => {
+  it('celebrates a match when search selects the current department', async () => {
     mockLocationState.currentDepartementCode = '75';
 
     render(<App />);
@@ -318,6 +318,6 @@ describe('App QA', () => {
     );
     fireEvent.press(screen.getByText('Paris'));
 
-    expect(mockCelebrateMatch).toHaveBeenCalledWith('75');
+    await waitFor(() => expect(mockCelebrateMatch).toHaveBeenCalledWith('75'));
   });
 });

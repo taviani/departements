@@ -4,6 +4,7 @@ const STORAGE_KEY = 'notification-settings';
 
 export const defaultNotificationSettings = {
   enabled: false,
+  backgroundTracking: true,
   dailyDepartement: false,
   appUpdates: true,
   departementChanges: false,
