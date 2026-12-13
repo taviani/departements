@@ -22,17 +22,13 @@ describe('departementGeofenceNotifications', () => {
         sound: DEPARTEMENT_MATCH_SOUND,
         ...(Platform.OS === 'ios'
           ? {
-              subtitle: 'Nouveau département !',
               interruptionLevel: 'timeSensitive',
             }
           : {
               vibrate: [0, 120, 80, 120],
             }),
       }),
-      trigger: null,
-      ...(Platform.OS === 'android'
-        ? { channelId: DEPARTEMENT_CHANGE_CHANNEL_ID }
-        : {}),
+      trigger: Platform.OS === 'android' ? { channelId: DEPARTEMENT_CHANGE_CHANNEL_ID } : null,
     });
     expect(Vibration.vibrate).toHaveBeenCalled();
   });

@@ -6,6 +6,8 @@ import {
   View,
 } from 'react-native';
 import * as Location from 'expo-location';
+import { getTrackingPolicy } from './utils/geofenceTrackingPolicy';
+import { canUseBackgroundLocationUpdates } from './utils/backgroundLocationSupport';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import AnimatedSplash from './components/AnimatedSplash';
@@ -70,19 +72,13 @@ export default function App() {
         return;
       }
 
-      if (location.isCurrentDepartement(code)) {
-        location.celebrateMatch(code);
-        return;
-      }
-
-      const currentCode = await location.resolveCurrentDepartementCode();
+      const currentCode = await location.resolveCurrentDepartementCode({ passive: true });
       if (currentCode === code) {
         location.celebrateMatch(code);
       }
     },
     [
       location.celebrateMatch,
-      location.isCurrentDepartement,
       location.matchCelebration?.number,
       location.resolveCurrentDepartementCode,
     ]
@@ -92,13 +88,7 @@ export default function App() {
     onDepartementDisplayed: celebrateIfCurrentDepartement,
   });
 
-  const handleRequestLocationAccess = useCallback(async () => {
-    const foreground = await location.requestForegroundPermission();
-    if (foreground !== 'granted') {
-      return foreground;
-    }
-    return location.requestBackgroundPermission();
-  }, [location.requestForegroundPermission, location.requestBackgroundPermission]);
+  const handleRequestLocationAccess = location.requestBackgroundPermission;
 
   const handleGoToDepartementCodeRef = useRef(explorer.handleGoToDepartementCode);
   handleGoToDepartementCodeRef.current = explorer.handleGoToDepartementCode;
@@ -129,6 +119,8 @@ export default function App() {
     let active = true;
 
     const maybeShowRecommendation = async () => {
+      const { alerts, history, backgroundTracking } = await getTrackingPolicy();
+      if (!backgroundTracking || (!alerts && !history) || !(await canUseBackgroundLocationUpdates())) return;
       const [foreground, background, launchCount] = await Promise.all([
         Location.getForegroundPermissionsAsync(),
         Location.getBackgroundPermissionsAsync(),

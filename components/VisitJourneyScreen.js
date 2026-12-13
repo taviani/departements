@@ -162,6 +162,7 @@ export default function VisitJourneyScreen({
           text: copy.keep,
           onPress: async () => {
             await setHistoryEnabled(false);
+            await onRefreshLocationTracking?.();
             await reload();
           },
         },
@@ -169,8 +170,9 @@ export default function VisitJourneyScreen({
           text: copy.delete,
           style: 'destructive',
           onPress: async () => {
-            await deleteHistory();
             await setHistoryEnabled(false);
+            await deleteHistory();
+            await onRefreshLocationTracking?.();
             await reload();
           },
         },
@@ -178,6 +180,7 @@ export default function VisitJourneyScreen({
     },
     [
       deleteHistory,
+      onRefreshLocationTracking,
       permissionLevel,
       reload,
       setHistoryEnabled,

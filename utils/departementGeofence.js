@@ -26,22 +26,26 @@ export const saveGeofenceState = async (state) => {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 };
 
+const validFix = (lat, lon, accuracy) =>
+  Number.isFinite(lat) && Math.abs(lat) <= 90 &&
+  Number.isFinite(lon) && Math.abs(lon) <= 180 &&
+  (accuracy == null || (Number.isFinite(accuracy) && accuracy >= 0 && accuracy <= 500));
+
 /**
  * Updates hysteresis state from a GPS reading.
  * Returns the newly confirmed department code when it changes, otherwise null.
  */
 export const updateGeofenceState = (state, latitude, longitude, accuracy) => {
-  if (accuracy != null && accuracy > 500) {
+  if (!validFix(latitude, longitude, accuracy)) {
     return { state, changedCode: null, previousCode: null };
   }
 
   const detectedCode = findDepartementCodeAt(latitude, longitude);
-  let next = { ...state };
+  const next = { ...state };
 
-  if (!detectedCode) {
-    next.pendingCode = null;
-    next.pendingCount = 0;
-    return { state: next, changedCode: null, previousCode: null };
+  // A valid fix outside all mapped polygons is distinct from a missing GPS fix.
+  if (!detectedCode && accuracy == null) {
+    return { state, changedCode: null, previousCode: null };
   }
 
   if (detectedCode === next.confirmedCode) {
@@ -68,8 +72,19 @@ export const updateGeofenceState = (state, latitude, longitude, accuracy) => {
   return { state: next, changedCode: detectedCode, previousCode };
 };
 
-export const processLocationSample = async (latitude, longitude, accuracy) => {
+export const resetGeofence = () => {
+  latestTimestamp = 0;
+  return AsyncStorage.removeItem(STORAGE_KEY);
+};
+
+let latestTimestamp = 0;
+export const processLocationSample = async (latitude, longitude, accuracy, timestamp) => {
+  if (!validFix(latitude, longitude, accuracy)) return null;
+  if (timestamp != null && !Number.isFinite(timestamp)) return null;
+  if (timestamp && timestamp <= latestTimestamp) return null;
   const current = await loadGeofenceState();
+  if (timestamp && timestamp <= current.timestamp) return null;
+  if (timestamp) latestTimestamp = timestamp;
   const { state, changedCode, previousCode } = updateGeofenceState(
     current,
     latitude,
@@ -77,13 +92,16 @@ export const processLocationSample = async (latitude, longitude, accuracy) => {
     accuracy
   );
 
-  if (state !== current) {
+  if (state.pendingCount !== current.pendingCount ||
+      state.pendingCode !== current.pendingCode ||
+      state.confirmedCode !== current.confirmedCode) {
+    state.timestamp = timestamp;
     await saveGeofenceState(state);
   }
 
   return {
     currentDepartementCode: state.confirmedCode,
     changedDepartementCode: changedCode,
-    previousDepartementCode: changedCode ? previousCode : null,
+    previousDepartementCode: previousCode,
   };
 };

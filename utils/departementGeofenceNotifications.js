@@ -12,14 +12,16 @@ import { triggerDepartementMatchVibration } from './departementMatchVibration';
 
 export const notifyDepartementChange = async (
   departementCode,
-  { preview = false } = {}
+  { preview = false, previousCode = null } = {}
 ) => {
   const departement = getDepartementByCode(departementCode);
-  if (!departement) {
+  const previous = previousCode && getDepartementByCode(previousCode);
+  if (!departement && !previous) {
     return;
   }
 
-  const lines = getDepartementChangeNotificationLines(departement);
+  const lines = departement && getDepartementChangeNotificationLines(departement);
+  const exit = previous && `Vous quittez le ${previous.number} · ${previous.name}`;
   const notificationSound =
     isRunningInExpoGo() || preview ? 'default' : DEPARTEMENT_MATCH_SOUND;
 
@@ -27,11 +29,10 @@ export const notifyDepartementChange = async (
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: lines.title,
-      body: lines.subtitle,
+      title: lines ? lines.title : exit,
+      body: lines ? (exit || lines.subtitle) : 'Vous sortez de la zone couverte par la carte.',
       ...(Platform.OS === 'ios'
         ? {
-            subtitle: lines.subtitle,
             interruptionLevel: 'timeSensitive',
           }
         : {
@@ -39,8 +40,7 @@ export const notifyDepartementChange = async (
           }),
       sound: notificationSound,
     },
-    trigger: null,
-    ...(Platform.OS === 'android' ? { channelId: DEPARTEMENT_CHANGE_CHANNEL_ID } : {}),
+    trigger: Platform.OS === 'android' ? { channelId: DEPARTEMENT_CHANGE_CHANNEL_ID } : null,
   });
 
   try {

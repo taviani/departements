@@ -8,7 +8,7 @@ export const helpSections = [
   {
     title: 'Localisation sur la carte',
     paragraphs: [
-      "Un cœur bleu indique le département où vous vous trouvez actuellement, lorsque la localisation est disponible.",
+      "Sans alertes de passage ni historique, la carte utilise une position ponctuelle. Un cœur bleu indique le département où vous vous trouvez actuellement, lorsque la localisation est disponible.",
       "Balayez la carte vers le bas pour centrer la vue sur votre département actuel. Si la localisation n'est pas encore autorisée, l'application vous la demandera à ce moment-là.",
       "Choisissez « Autoriser quand l'app est active » (ou l'équivalent) : cela suffit pour la carte et le cœur sur la liste.",
     ],
@@ -32,7 +32,7 @@ export const helpSections = [
       "Vérifiez que Localisation affiche « Toujours autorisée » dans la page Notifications.",
     ],
     paragraphs: [
-      "Une notification vous prévient lorsque vous entrez dans un nouveau département. Le changement est confirmé après deux lectures GPS stables, espacées d'environ 300 mètres, pour limiter les fausses alertes près des frontières.",
+      "La première localisation reste silencieuse. Une seule notification indique le département quitté et, si la carte le couvre, celui rejoint. Le changement est confirmé après deux lectures GPS stables, espacées d'environ 300 mètres, pour limiter les fausses alertes près des frontières.",
       "Cette fonction nécessite l'accès en arrière-plan : sans « Toujours autoriser », les alertes ne fonctionnent que lorsque l'application est ouverte.",
     ],
   },
@@ -48,6 +48,7 @@ export const helpSections = [
   {
     title: 'iPhone : réglages manuels',
     steps: [
+      "Dans Notifications, désactivez « Suivi en arrière-plan » pour limiter les alertes et Mon parcours aux moments où l’application est ouverte. La pastille bleue signale une localisation en arrière-plan.",
       "Réglages > Confidentialité et sécurité > Localisation > Départements > Toujours.",
       "Réglages > Notifications > Départements > Autoriser les notifications.",
     ],

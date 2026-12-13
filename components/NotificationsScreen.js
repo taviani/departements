@@ -94,6 +94,7 @@ export default function NotificationsScreen({
     permissionLabel,
     locationPermissionLabel,
     needsBackgroundLocationHint,
+    setBackgroundTracking,
     setEnabled,
     setDailyDepartement,
     setAppUpdates,
@@ -126,14 +127,14 @@ export default function NotificationsScreen({
           deferAfterModal(() => {
             showLocationPermissionAlert(foreground, backgroundRequired);
           });
-          return;
+          if (foreground !== 'granted') return;
         }
       }
 
       await setDepartementChanges(enabled);
       await onRefreshLocationTracking?.();
 
-      if (enabled) {
+      if (enabled && settings.backgroundTracking) {
         const backgroundRequired = await canUseBackgroundLocationUpdates();
         if (!backgroundRequired) {
           deferAfterModal(showExpoGoLimitedTrackingAlert);
@@ -243,13 +244,24 @@ export default function NotificationsScreen({
               <Text style={styles.notificationStatusValue}>
                 {locationPermissionLabel}
               </Text>
-              {needsBackgroundLocationHint ? (
+              {settings.backgroundTracking && needsBackgroundLocationHint ? (
                 <Text style={styles.notificationStatusHint}>
                   Choisissez « Toujours autoriser » pour les alertes en déplacement.
                 </Text>
               ) : null}
             </View>
           </View>
+
+          <SettingRow
+            label="Suivi en arrière-plan"
+            description="Pour les passages et Mon parcours. Désactivez ce suivi pour limiter la localisation à l’application ouverte. Sur iPhone, la pastille bleue indique que la localisation reste active."
+            value={settings.backgroundTracking}
+            disabled={loading}
+            onValueChange={async enabled => {
+              await setBackgroundTracking(enabled);
+              await onRefreshLocationTracking?.();
+            }}
+          />
 
           <SettingRow
             label="Activer les notifications"
@@ -270,7 +282,7 @@ export default function NotificationsScreen({
             />
             <SettingRow
               label="Passage de département"
-              description="Alerte quand vous entrez dans un nouveau département. Nécessite l'accès « Toujours » pour fonctionner en déplacement (précision ~300 m)."
+              description="Une seule alerte indique le département quitté et celui rejoint. Écran verrouillé, activez le suivi en arrière-plan et autorisez la localisation « Toujours »."
               value={settings.departementChanges}
               onValueChange={handleDepartementChanges}
               disabled={categoriesDisabled}

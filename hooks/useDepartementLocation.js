@@ -8,18 +8,10 @@ import {
 } from '../constants/locationConfig';
 import { canUseBackgroundLocationUpdates } from '../utils/backgroundLocationSupport';
 import { getDepartementByCode } from '../data/departementCatalog';
-import { loadNotificationSettings } from '../utils/notificationStorage';
-import { processLocationSample } from '../utils/departementGeofence';
-import { notifyDepartementChange } from '../utils/departementGeofenceNotifications';
-import { shouldRunBackgroundGeofence } from '../utils/geofenceTrackingPolicy';
-import {
-  getLocationPermissionLevel,
-} from '../utils/locationPermissionLevel';
-import {
-  handleVisitHistoryForLocationSample,
-  onAppBackgrounded,
-  onPermissionRevoked,
-} from '../utils/visitHistory';
+import { findDepartementCodeAt } from '../utils/departementGeo';
+import { getTrackingPolicy } from '../utils/geofenceTrackingPolicy';
+import { clearTrackingState, enqueueLocations, subscribeToTracking } from '../tasks/departementLocationTask';
+import { onAppBackgrounded, onPermissionRevoked } from '../utils/visitHistory';
 
 const startBackgroundUpdates = async () => {
   const supported = await canUseBackgroundLocationUpdates();
@@ -64,10 +56,10 @@ export function useDepartementLocation({ onVisitHistoryUpdated } = {}) {
   const [locationPermission, setLocationPermission] = useState('undetermined');
   const [matchCelebration, setMatchCelebration] = useState(null);
   const watchRef = useRef(null);
-  const settingsRef = useRef(null);
+  const trackingQueue = useRef(Promise.resolve());
+  const lookup = useRef(null);
   const lastCelebrationRef = useRef({ code: null, at: 0 });
-  const watchSessionRef = useRef(0);
-  const trackingEnabledRef = useRef(false);
+
 
   const triggerMatchCelebration = useCallback((code, { force = false } = {}) => {
     const departement = getDepartementByCode(code);
@@ -95,250 +87,125 @@ export function useDepartementLocation({ onVisitHistoryUpdated } = {}) {
     setMatchCelebration(null);
   }, []);
 
-  const refreshSettings = useCallback(async () => {
-    settingsRef.current = await loadNotificationSettings();
-    return settingsRef.current;
-  }, []);
-
-  const handleSample = useCallback(async (latitude, longitude, accuracy) => {
-    const {
-      currentDepartementCode: code,
-      changedDepartementCode,
-      previousDepartementCode,
-    } = await processLocationSample(latitude, longitude, accuracy);
-
+  useEffect(() => subscribeToTracking((code, recorded) => {
     setCurrentDepartementCode(code);
+    if (recorded) onVisitHistoryUpdated?.();
+  }), [onVisitHistoryUpdated]);
 
-    try {
-      const recorded = await handleVisitHistoryForLocationSample({
-        currentDepartementCode: code,
-        changedDepartementCode,
-        previousDepartementCode,
-      });
-      if (recorded) {
-        await onVisitHistoryUpdated?.();
-      }
-    } catch (error) {
-      console.warn('Visit history recording failed:', error);
-    }
-
-    const settings = settingsRef.current ?? (await refreshSettings());
-    if (
-      changedDepartementCode &&
-      settings.enabled &&
-      settings.departementChanges
-    ) {
-      try {
-        await notifyDepartementChange(changedDepartementCode);
-      } catch (error) {
-        console.warn('Department change notification failed:', error);
-      }
-    }
-  }, [onVisitHistoryUpdated, refreshSettings, triggerMatchCelebration]);
-
-  const stopWatching = useCallback(async () => {
-    watchSessionRef.current += 1;
-    trackingEnabledRef.current = false;
-
-    if (watchRef.current) {
-      watchRef.current.remove();
-      watchRef.current = null;
-    }
-    await stopBackgroundUpdates();
+  const stopForeground = useCallback(() => {
+    watchRef.current?.remove();
+    watchRef.current = null;
   }, []);
 
-  const startWatching = useCallback(async () => {
-    const session = watchSessionRef.current + 1;
-    watchSessionRef.current = session;
-    trackingEnabledRef.current = true;
-
-    if (watchRef.current) {
-      watchRef.current.remove();
-      watchRef.current = null;
-    }
-    await stopBackgroundUpdates();
-
-    if (!trackingEnabledRef.current || watchSessionRef.current !== session) {
-      return;
-    }
-
-    try {
-      watchRef.current = await Location.watchPositionAsync(
-        {
-          ...LOCATION_WATCH_OPTIONS,
-          accuracy: Location.Accuracy.Balanced,
-        },
-        (location) => {
-          const { latitude, longitude, accuracy } = location.coords;
-          handleSample(latitude, longitude, accuracy);
-        }
-      );
-    } catch (error) {
-      console.warn('Foreground location watch could not start:', error);
-      return;
-    }
-
-    if (watchSessionRef.current !== session) {
-      watchRef.current?.remove();
-      watchRef.current = null;
-      return;
-    }
-
-    const settings = await refreshSettings();
-    if (watchSessionRef.current === session) {
-      const runBackground = await shouldRunBackgroundGeofence();
-      if (runBackground) {
-        const background = await Location.getBackgroundPermissionsAsync();
-        if (background.status === 'granted') {
-          await startBackgroundUpdates();
-        }
-      }
-    }
-  }, [handleSample, refreshSettings]);
-
-  const syncTracking = useCallback(async () => {
-    const foreground = await Location.getForegroundPermissionsAsync();
-    const background = await Location.getBackgroundPermissionsAsync();
-    setLocationPermission(foreground.status);
-
-    if (foreground.status !== 'granted') {
-      await onPermissionRevoked();
-      await stopWatching();
-      setCurrentDepartementCode(null);
-      return foreground.status;
-    }
-
-    await startWatching();
-    return foreground.status;
-  }, [startWatching, stopWatching]);
-
-  const requestForegroundPermission = useCallback(async () => {
-    const current = await Location.getForegroundPermissionsAsync();
-    if (current.status === 'granted') {
-      setLocationPermission('granted');
-      await startWatching();
-      return 'granted';
-    }
-
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    setLocationPermission(status);
-    if (status === 'granted') {
-      await startWatching();
-    }
-    return status;
-  }, [startWatching]);
-
-  const requestBackgroundPermission = useCallback(async () => {
-    const foreground = await requestForegroundPermission();
-    if (foreground !== 'granted') {
-      return foreground;
-    }
-
-    const backgroundSupported = await canUseBackgroundLocationUpdates();
-    if (!backgroundSupported) {
-      return 'granted';
-    }
-
-    try {
-      const { status } = await Location.requestBackgroundPermissionsAsync();
-      if (status === 'granted') {
-        const runBackground = await shouldRunBackgroundGeofence();
-        if (runBackground) {
-          await startBackgroundUpdates();
-        }
-      }
-      return status;
-    } catch (error) {
-      console.warn('Background location permission request failed:', error);
-      return 'denied';
-    }
-  }, [refreshSettings, requestForegroundPermission]);
-
-  useEffect(() => {
-    refreshSettings();
-    syncTracking();
-
-    return () => {
-      stopWatching();
-    };
-  }, [refreshSettings, syncTracking, stopWatching]);
-
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', async (nextState) => {
-      if (nextState !== 'active') {
-        const [foreground, background] = await Promise.all([
-          Location.getForegroundPermissionsAsync(),
-          Location.getBackgroundPermissionsAsync(),
-        ]);
-        const level = getLocationPermissionLevel(
-          foreground.status,
-          background.status
-        );
-        if (level === 'foreground') {
-          await onAppBackgrounded();
-        }
+  const syncTracking = useCallback(() => {
+    const sync = async () => {
+      const foreground = await Location.getForegroundPermissionsAsync();
+      setLocationPermission(foreground.status);
+      const { alerts, history, backgroundTracking } = await getTrackingPolicy();
+      if (foreground.status !== 'granted' || (!alerts && !history)) {
+        stopForeground();
+        await stopBackgroundUpdates();
+        await clearTrackingState();
+        setCurrentDepartementCode(null);
+        if (foreground.status !== 'granted') await onPermissionRevoked();
         return;
       }
 
-      const foreground = await Location.getForegroundPermissionsAsync();
-      setLocationPermission(foreground.status);
+      const background = await Location.getBackgroundPermissionsAsync();
+      if (backgroundTracking && background.status === 'granted' && await startBackgroundUpdates()) {
+        stopForeground();
+        return;
+      }
 
-      if (foreground.status !== 'granted') {
-        await onPermissionRevoked();
-        await stopWatching();
-        setCurrentDepartementCode(null);
+      await stopBackgroundUpdates();
+      if (!watchRef.current && AppState.currentState !== 'background') {
+        watchRef.current = await Location.watchPositionAsync(
+          { ...LOCATION_WATCH_OPTIONS, accuracy: Location.Accuracy.Balanced },
+          location => enqueueLocations([location])
+        );
+      }
+    };
+    trackingQueue.current = trackingQueue.current.then(sync).catch(error => {
+      console.warn('Location tracking could not sync:', error);
+    });
+    return trackingQueue.current;
+  }, [stopForeground]);
+
+  const requestForegroundPermission = useCallback(async () => {
+    const current = await Location.getForegroundPermissionsAsync();
+    if (current.status === 'granted') return current.status;
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    setLocationPermission(status);
+    if (status === 'granted') await syncTracking();
+    return status;
+  }, [syncTracking]);
+
+  const requestBackgroundPermission = useCallback(async () => {
+    const foreground = await requestForegroundPermission();
+    const { backgroundTracking } = await getTrackingPolicy();
+    if (foreground !== 'granted' || !backgroundTracking || !(await canUseBackgroundLocationUpdates())) {
+      return foreground;
+    }
+    try {
+      const { status } = await Location.requestBackgroundPermissionsAsync();
+      await syncTracking();
+      return status;
+    } catch (error) {
+      console.warn('Background permission request failed:', error);
+      return 'denied';
+    }
+  }, [requestForegroundPermission, syncTracking]);
+
+  useEffect(() => {
+    syncTracking();
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState === 'active') {
+        syncTracking();
+      } else if (nextState === 'background' && watchRef.current) {
+        stopForeground();
+        onAppBackgrounded();
       }
     });
+    return () => {
+      subscription.remove();
+      trackingQueue.current = trackingQueue.current.then(stopForeground);
+    };
+  }, [syncTracking, stopForeground]);
 
-    return () => subscription.remove();
-  }, [stopWatching]);
+  // A map lookup never advances the two-fix crossing confirmation.
+  const resolveCurrentDepartementCode = useCallback(async ({ passive = false } = {}) => {
+    if (lookup.current) return lookup.current;
+    const resolve = async () => {
+      const status = passive
+        ? (await Location.getForegroundPermissionsAsync()).status
+        : await requestForegroundPermission();
+      if (status !== 'granted') return null;
+      let position = await Location.getLastKnownPositionAsync({
+        maxAge: 30000, requiredAccuracy: 500,
+      });
+      if (!position && !passive) {
+        position = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+      }
+      const coords = position?.coords;
+      const code = coords && !(coords.accuracy > 500)
+        ? findDepartementCodeAt(coords.latitude, coords.longitude)
+        : null;
+      setCurrentDepartementCode(code);
+      return code;
+    };
+    if (passive) return resolve().catch(() => null);
+    lookup.current = resolve().catch(() => null).finally(() => {
+      lookup.current = null;
+    });
+    return lookup.current;
+  }, [requestForegroundPermission]);
 
   const isCurrentDepartement = useCallback(
-    (code) => Boolean(code && currentDepartementCode && code === currentDepartementCode),
+    code => Boolean(code && code === currentDepartementCode),
     [currentDepartementCode]
   );
-
-  const resolveCurrentDepartementCode = useCallback(async () => {
-    if (currentDepartementCode) {
-      return currentDepartementCode;
-    }
-
-    const foreground = await Location.getForegroundPermissionsAsync();
-    if (foreground.status !== 'granted') {
-      const status = await requestForegroundPermission();
-      if (status !== 'granted') {
-        return null;
-      }
-    }
-
-    try {
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const { latitude, longitude, accuracy } = position.coords;
-      const {
-        currentDepartementCode: code,
-        changedDepartementCode,
-        previousDepartementCode,
-      } = await processLocationSample(latitude, longitude, accuracy);
-      setCurrentDepartementCode(code);
-      try {
-        const recorded = await handleVisitHistoryForLocationSample({
-          currentDepartementCode: code,
-          changedDepartementCode,
-          previousDepartementCode,
-        });
-        if (recorded) {
-          await onVisitHistoryUpdated?.();
-        }
-      } catch (error) {
-        console.warn('Visit history recording failed:', error);
-      }
-      return code;
-    } catch {
-      return null;
-    }
-  }, [currentDepartementCode, onVisitHistoryUpdated, requestForegroundPermission]);
 
   return {
     currentDepartementCode,
@@ -349,7 +216,6 @@ export function useDepartementLocation({ onVisitHistoryUpdated } = {}) {
     requestForegroundPermission,
     requestBackgroundPermission,
     refreshTracking: syncTracking,
-    refreshSettings,
     celebrateMatch: (code) => triggerMatchCelebration(code, { force: true }),
     clearMatchCelebration,
   };
