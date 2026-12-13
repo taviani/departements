@@ -35,8 +35,7 @@ export default function LegalInfoScreen({ visible, onClose }) {
           contentContainerStyle={styles.legalScrollContent}
         >
           <Text style={styles.legalIntro}>
-            Documents requis pour la distribution sur l&apos;App Store et Google
-            Play. Dernière mise à jour : {legalMeta.lastUpdated}.
+            Dernière mise à jour le {legalMeta.lastUpdated}.
           </Text>
 
           {legalSections.map((section) => (

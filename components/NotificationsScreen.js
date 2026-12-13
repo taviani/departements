@@ -96,8 +96,6 @@ export default function NotificationsScreen({
     needsBackgroundLocationHint,
     setBackgroundTracking,
     setEnabled,
-    setDailyDepartement,
-    setAppUpdates,
     setDepartementChanges,
     refreshPermission,
   } = useNotificationSettings(visible);
@@ -272,26 +270,12 @@ export default function NotificationsScreen({
           />
 
           <View style={styles.notificationSection}>
-            <Text style={styles.legalSectionTitle}>Catégories</Text>
-            <SettingRow
-              label="Département du jour"
-              description="Un rappel quotidien avec un département à découvrir."
-              value={settings.dailyDepartement}
-              onValueChange={setDailyDepartement}
-              disabled={categoriesDisabled}
-            />
+            <Text style={styles.legalSectionTitle}>Alertes de trajet</Text>
             <SettingRow
               label="Passage de département"
               description="Une seule alerte indique le département quitté et celui rejoint. Écran verrouillé, activez le suivi en arrière-plan et autorisez la localisation « Toujours »."
               value={settings.departementChanges}
               onValueChange={handleDepartementChanges}
-              disabled={categoriesDisabled}
-            />
-            <SettingRow
-              label="Actualités de l'application"
-              description="Nouvelles versions et améliorations."
-              value={settings.appUpdates}
-              onValueChange={setAppUpdates}
               disabled={categoriesDisabled}
             />
           </View>

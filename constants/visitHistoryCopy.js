@@ -74,12 +74,7 @@ export const visitHistoryCopy = {
 
   links: {
     detail: 'Historique détaillé',
-    export: 'Exporter',
-    delete: 'Supprimer',
-    manageConsent: 'Gérer le consentement',
-    exportComingSoon: 'L\'export JSON sera disponible dans une prochaine mise à jour.',
-    deleteComingSoon:
-      'La suppression complète sera disponible dans une prochaine mise à jour. Vous pouvez retirer le consentement et conserver ou supprimer vos données.',
+    delete: 'Supprimer l’historique',
   },
 
   sessionDuration: (minutes) =>
@@ -93,7 +88,7 @@ export const visitHistoryCopy = {
       'Activez la localisation pour enregistrer automatiquement vos passages de département. L\'app reste utilisable sans : l\'historique reste vide tant que le GPS n\'est pas autorisé.',
       'Seuls le code département et les horaires sont stockés sur votre appareil. Aucune coordonnée GPS n\'est conservée dans l\'historique.',
       '« Toujours autoriser » est recommandé pour un suivi complet en déplacement, comme pour les alertes de passage.',
-      'Export et suppression de l\'historique : page Mon parcours (menu ☰).',
+      'Pour effacer les visites, ouvrez Mon parcours et choisissez « Supprimer l’historique ».',
     ],
   },
 };

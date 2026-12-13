@@ -61,13 +61,13 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>This app needs access to your local network to connect to the development server.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Votre position permet d&apos;afficher le département où vous vous trouvez et de vous alerter lorsque vous changez de département.</string>
+	<string>Même écran verrouillé, votre position permet de signaler les changements de département et de mémoriser vos visites si vous activez Mon parcours.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>Votre position permet de vous alerter lorsque vous changez de département, même lorsque l&apos;application est en arrière-plan.</string>
+	<string>En arrière-plan, votre position permet de détecter les changements de département pour les alertes et les visites activées.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Votre position permet d&apos;afficher le département où vous vous trouvez sur la carte.</string>
+	<string>Votre position permet de retrouver votre département sur la carte et, si vous le souhaitez, de signaler vos passages et de mémoriser vos visites.</string>
 	<key>NSUserNotificationsUsageDescription</key>
-	<string>Recevoir des rappels et des actualités sur les départements.</string>
+	<string>Recevez une alerte lorsque vous changez de département.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
