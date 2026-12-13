@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 
-const ZOOM_DURATION = 1200;
-const FADE_DURATION = 400;
-const HOLD_DURATION = 200;
+const ZOOM_DURATION = 500;
+const FADE_DURATION = 200;
+
 
 export default function AnimatedSplash({ onFinish }) {
   const scale = useRef(new Animated.Value(0.3)).current;
@@ -24,19 +24,13 @@ export default function AnimatedSplash({ onFinish }) {
       useNativeDriver: true,
     });
 
-    zoom.start(({ finished }) => {
-      if (!finished) {
-        return;
+    const animation = Animated.sequence([zoom, fade]);
+    animation.start(({ finished }) => {
+      if (finished) {
+        onFinish?.();
       }
-
-      setTimeout(() => {
-        fade.start(({ finished: fadeFinished }) => {
-          if (fadeFinished) {
-            onFinish?.();
-          }
-        });
-      }, HOLD_DURATION);
     });
+    return () => animation.stop();
   }, [onFinish, overlayOpacity, scale]);
 
   return (

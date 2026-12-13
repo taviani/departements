@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { helpMeta, helpSections } from '../constants/helpInfo';
 import { ACCENT_COLOR } from '../constants/mapTheme';
 import { styles } from '../styles/AppStyles';

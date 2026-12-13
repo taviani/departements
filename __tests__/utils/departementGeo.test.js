@@ -1,7 +1,19 @@
+import { loadLocationDepartments } from '../../utils/locationData';
 import { findDepartementCodeAt } from '../../utils/departementGeo';
 import prefectures from '../../data/prefectures.json';
 
 describe('departementGeo', () => {
+  it('includes every outer ring in the department bounds', () => {
+    for (const { bounds, polygons } of loadLocationDepartments()) {
+      const [west, south, east, north] = bounds;
+      for (const [outer] of polygons) {
+        expect(outer.every(([lon, lat]) =>
+          west <= lon && lon <= east && south <= lat && lat <= north
+        )).toBe(true);
+      }
+    }
+  });
+
   it('resolves Paris to department 75', () => {
     expect(findDepartementCodeAt(48.8566, 2.3522)).toBe('75');
   });

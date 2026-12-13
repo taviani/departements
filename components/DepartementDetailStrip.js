@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { getPrefectureName } from '../data/prefectures';
 import { getDetailStripSubtitle } from '../utils/departementCopy';
 import LocationHeart from './LocationHeart';

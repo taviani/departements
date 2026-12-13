@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import DepartementItem from './DepartementItem';
 import { ACCENT_COLOR } from '../constants/mapTheme';
 import { formatDepartementCount } from '../utils/departementCopy';

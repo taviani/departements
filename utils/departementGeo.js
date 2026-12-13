@@ -41,6 +41,12 @@ export const findDepartementCodeAtCoordinate = (latitude, longitude, departments
   const lat = latitude;
 
   for (const department of departments) {
+    if (department.bounds) {
+      const [west, south, east, north] = department.bounds;
+      if (lon < west || lon > east || lat < south || lat > north) {
+        continue;
+      }
+    }
     if (department.polygons.some((rings) => pointInRings(lon, lat, rings))) {
       return department.code;
     }
