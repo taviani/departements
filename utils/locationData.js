@@ -11,6 +11,7 @@ export const loadLocationDepartments = () => {
   const payload = decodeCompressedJson(locationCompressed);
   cachedDepartments = payload.d.map((entry) => ({
     code: entry.c,
+    bounds: entry.b,
     polygons: entry.p,
   }));
   return cachedDepartments;

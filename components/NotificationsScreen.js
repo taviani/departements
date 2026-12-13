@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Notifications from 'expo-notifications';
 import { ACCENT_COLOR } from '../constants/mapTheme';
 import { showNotificationPreviewButton } from '../constants/featureFlags';

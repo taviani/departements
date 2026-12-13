@@ -84,7 +84,18 @@ for (const feature of geojson.features) {
   if (!polygons.length) {
     continue;
   }
+  // Include every island, using the same rounded coordinates as the lookup.
+  let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+  for (const [outer] of polygons) {
+    for (const [lon, lat] of outer) {
+      west = Math.min(west, lon);
+      south = Math.min(south, lat);
+      east = Math.max(east, lon);
+      north = Math.max(north, lat);
+    }
+  }
   departments.push({
+    b: [west, south, east, north],
     c: feature.properties.code,
     p: polygons,
   });
