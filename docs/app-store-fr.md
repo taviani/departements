@@ -10,9 +10,9 @@
 | Catégorie secondaire | Éducation |
 | Mots-clés | carte,préfectures,route,régions,géographie,visites,numéros,Corse,territoire,itinérance |
 | Contact support | departements@kde.fr |
-| Site | https://taviani.github.io/departements/ |
-| Assistance | https://taviani.github.io/departements/support/ |
-| Confidentialité | https://taviani.github.io/departements/confidentialite/ |
+| Site | https://departements.kde.fr/ |
+| Assistance | https://departements.kde.fr/support/ |
+| Confidentialité | https://departements.kde.fr/confidentialite/ |
 
 ### Texte promotionnel
 
@@ -57,4 +57,4 @@ Menu → Mon parcours → Historique de visites enables local visit history. “
 
 La branche gh-pages contient uniquement le contenu de site/. Pour actualiser les pages après intégration, depuis main à jour, exécuter `git subtree push --prefix=site origin gh-pages`.
 
-Pour utiliser departements.kde.fr, vérifier le domaine dans GitHub Pages et réserver le domaine personnalisé dans les paramètres du dépôt avant d’ajouter chez OVH le CNAME departements vers taviani.github.io. Ne pas modifier le domaine racine. Après émission du certificat, activer HTTPS et contrôler les chemins /support/ et /confidentialite/ sur le sous-domaine avant de remplacer les URL de la fiche.
+Le sous-domaine departements.kde.fr pointe chez OVH vers taviani.github.io. Conserver site/CNAME et l’historique de la branche gh-pages lors des mises à jour. Vérifier les trois URL en HTTPS après chaque publication.
