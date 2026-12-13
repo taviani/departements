@@ -75,10 +75,8 @@ export const helpSections = [
   {
     title: 'Dépannage',
     paragraphs: [
-      "Le toggle « Passage de département » ne s'active pas : vous n'avez probablement pas choisi « Toujours autoriser ». Utilisez « Ouvrir les réglages système » dans la page Notifications.",
+      "Si « Passage de département » est grisé, activez d’abord les notifications.",
       "Pas d'alerte près d'une frontière : la précision GPS (~300 m) peut retarder ou fusionner deux départements proches. C'est voulu pour éviter les notifications intempestives.",
-      "Expo Go (mode développement) : la localisation en arrière-plan n'est pas fiable. Installez une version compilée de l'application pour tester les alertes en déplacement.",
-      "Autres catégories : « Département du jour » et « Actualités de l'application » seront disponibles dans de futures versions ; seul « Passage de département » envoie des alertes liées à la position aujourd'hui.",
     ],
   },
   {
@@ -87,7 +85,7 @@ export const helpSections = [
       "Activez la localisation pour enregistrer automatiquement vos passages de département. L'app reste utilisable sans : l'historique reste vide tant que le GPS n'est pas autorisé.",
       "Seuls le code département et les horaires sont stockés sur votre appareil. Aucune coordonnée GPS n'est conservée dans l'historique.",
       "« Toujours autoriser » est recommandé pour un suivi complet en déplacement, comme pour les alertes de passage.",
-      "Export et suppression de l'historique : page Mon parcours (menu ☰).",
+      "Pour effacer les visites, ouvrez Mon parcours et choisissez « Supprimer l’historique ».",
     ],
   },
 ];

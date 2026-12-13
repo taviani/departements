@@ -147,7 +147,7 @@ describe('App QA', () => {
 
     expect(screen.getByText('Politique de confidentialité')).toBeTruthy();
     expect(screen.getByText('Conditions d\'utilisation')).toBeTruthy();
-    expect(screen.getByText(/ne crée pas de compte utilisateur/)).toBeTruthy();
+    expect(screen.getByText(/fonctionnent sans compte ni autorisation de localisation/)).toBeTruthy();
   });
 
   it('opens notification settings from the header menu', () => {
@@ -159,7 +159,8 @@ describe('App QA', () => {
     expect(screen.getByText('Autorisations système')).toBeTruthy();
     expect(screen.getByText('Localisation')).toBeTruthy();
     expect(screen.getByLabelText('Activer les notifications')).toBeTruthy();
-    expect(screen.getByLabelText('Département du jour')).toBeTruthy();
+    expect(screen.queryByLabelText('Département du jour')).toBeNull();
+    expect(screen.queryByLabelText("Actualités de l'application")).toBeNull();
     expect(screen.getByLabelText('Passage de département')).toBeTruthy();
   });
 

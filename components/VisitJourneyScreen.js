@@ -339,35 +339,31 @@ export default function VisitJourneyScreen({
               </View>
             ) : null}
 
-            <TouchableOpacity
-              style={styles.visitLinkRow}
-              onPress={() =>
-                Alert.alert(
-                  visitHistoryCopy.links.export,
-                  visitHistoryCopy.links.exportComingSoon
-                )
-              }
-            >
-              <Text style={styles.visitLinkText}>
-                {visitHistoryCopy.links.export}
-              </Text>
-              <Ionicons name="download-outline" size={20} color="#999" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.visitLinkRow}
-              onPress={() =>
-                Alert.alert(
+            {sessions.length > 0 && (
+              <TouchableOpacity
+                style={styles.visitLinkRow}
+                accessibilityRole="button"
+                onPress={() => Alert.alert(
                   visitHistoryCopy.links.delete,
-                  visitHistoryCopy.links.deleteComingSoon
-                )
-              }
-            >
-              <Text style={[styles.visitLinkText, styles.visitLinkMuted]}>
-                {visitHistoryCopy.links.delete}
-              </Text>
-              <Ionicons name="trash-outline" size={20} color="#999" />
-            </TouchableOpacity>
+                  'Toutes les visites enregistrées seront effacées et l’enregistrement sera désactivé. Cette action est irréversible.',
+                  [
+                    { text: 'Annuler', style: 'cancel' },
+                    {
+                      text: 'Supprimer',
+                      style: 'destructive',
+                      onPress: async () => {
+                        await setHistoryEnabled(false);
+                        await onRefreshLocationTracking?.();
+                        await deleteHistory();
+                      },
+                    },
+                  ]
+                )}
+              >
+                <Text style={styles.visitLinkText}>{visitHistoryCopy.links.delete}</Text>
+                <Ionicons name="trash-outline" size={20} color={ACCENT_COLOR} />
+              </TouchableOpacity>
+            )}
           </View>
         </ScrollView>
       </SafeAreaView>
