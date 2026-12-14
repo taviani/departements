@@ -6,8 +6,8 @@ header{border-bottom:1px solid #becac8}
 footer{border-top:1px solid #becac8;margin-top:3rem}
 a{color:#005988;text-underline-offset:.25em}
 a:hover{color:#9e331e}
-.brand{display:inline-flex;align-items:center;gap:.55rem;font-weight:850;font-size:1.2rem;text-decoration:none;color:inherit}
-.brand img{display:block;width:34px;height:34px}
+.brand{display:inline-flex;align-items:center;gap:.45rem;font-weight:850;font-size:1.2rem;line-height:1.2;text-decoration:none;color:inherit}
+.brand img{display:block;flex:none;width:26px;height:26px}
 main{padding:3rem 0;max-width:720px}
 .home{max-width:none}
 .hero{display:grid;grid-template-columns:1fr 45%;align-items:center;gap:2rem}
